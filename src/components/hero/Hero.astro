@@ -3,6 +3,7 @@ import HeroBackdrop from './HeroBackdrop.astro';
 import HeroCarousel from './HeroCarousel.astro';
 import HeroOverlay from './HeroOverlay.astro';
 import HeroTitle from './HeroTitle.astro';
+import DemoOverlay from './DemoOverlay.astro';
 import { getHeroMedia } from '../../lib/hero-media';
 
 /**
@@ -32,4 +33,6 @@ const items = getHeroMedia();
     <HeroTitle />
     <HeroOverlay />
   </div>
+
+  <DemoOverlay />
 </section>
