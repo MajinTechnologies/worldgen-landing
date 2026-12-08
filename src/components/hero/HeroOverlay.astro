@@ -6,6 +6,9 @@
  * corner. Copy is provisional — it uses only facts already established in
  * docs/context.md, and it is kept short on purpose: the hero carries the
  * backdrop and the captures, not paragraphs.
+ *
+ * "Commence the voyage" opens the on-demand demo overlay (wired in DemoOverlay.astro
+ * via the data-demo-open attribute). "Ask for access" keeps its existing destination.
  */
 ---
 
@@ -18,8 +21,8 @@
   </p>
 
   <div class="hero-actions">
-    <a class="btn btn-primary" href="#empezar">Ask for access</a>
-    <a class="btn btn-ghost" href="#capacidades">See the capabilities</a>
+    <a class="btn btn--primary" href="/demo/" data-demo-open>Commence the voyage</a>
+    <a class="btn btn--quiet" href="#empezar">Ask for access</a>
   </div>
 
   <p class="hero-note">Product in active development.</p>

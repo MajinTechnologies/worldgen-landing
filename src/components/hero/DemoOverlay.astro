@@ -1,0 +1,140 @@
+---
+import { resolveDemoUrl } from '../../lib/demo';
+
+/**
+ * Fullscreen on-demand overlay for the Unity WebGL demo.
+ *
+ * The iframe src is NOT set until the user activates "Commence the voyage",
+ * so no demo asset is downloaded before the click (AC). Closing (button, Esc,
+ * backdrop) tears the iframe down (src cleared + node removed) and restores body
+ * scroll so memory/CPU are released.
+ *
+ * The demo URL is configurable via PUBLIC_DEMO_URL (defaults to /demo/). Drop the
+ * Unity WebGL build into public/demo/ (or point the env to an external URL) and
+ * the flow works without touching this UI.
+ */
+const demoUrl = resolveDemoUrl(import.meta.env.PUBLIC_DEMO_URL);
+---
+
+<div
+  class="demo-overlay"
+  data-demo-overlay
+  data-demo-url={demoUrl}
+  aria-hidden="true"
+>
+  <div class="demo-backdrop" data-demo-close aria-hidden="true"></div>
+  <div class="demo-dialog" role="dialog" aria-modal="true" aria-label="WorldGen demo">
+    <div class="demo-bar">
+      <div class="demo-bar-title">
+        <span class="demo-bar-dot" aria-hidden="true"></span>
+        <span class="demo-bar-label">WorldGen demo</span>
+        <span class="demo-bar-status" data-demo-status aria-live="polite">Loading…</span>
+      </div>
+      <button type="button" class="btn btn--quiet demo-close" data-demo-close>
+        Close <span class="demo-close-key" aria-hidden="true">Esc</span>
+      </button>
+    </div>
+    <div class="demo-frame-wrap">
+      <div class="demo-loading" data-demo-loading>
+        <p class="demo-loading-title">Loading the world…</p>
+        <p class="demo-loading-hint">
+          The demo is initializing. If no build is deployed at <code class="demo-code">{demoUrl}</code> yet,
+          you will see the placeholder page.
+        </p>
+      </div>
+      <div class="demo-frame-host" data-demo-host></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const overlay = document.querySelector('[data-demo-overlay]');
+  const openers = document.querySelectorAll('[data-demo-open]');
+  if (overlay instanceof HTMLElement && openers.length > 0) {
+    const demoUrl = overlay.dataset.demoUrl || '/demo/';
+    const host = overlay.querySelector('[data-demo-host]');
+    const status = overlay.querySelector('[data-demo-status]');
+    const loading = overlay.querySelector('[data-demo-loading]');
+    const closeButtons = overlay.querySelectorAll('[data-demo-close]');
+    let iframe = null;
+    let previousOverflow = '';
+
+    const setStatus = (text) => {
+      if (status instanceof HTMLElement) status.textContent = text;
+    };
+
+    const showLoading = (visible) => {
+      if (loading instanceof HTMLElement) loading.hidden = !visible;
+    };
+
+    const mountIframe = () => {
+      if (!(host instanceof HTMLElement)) return;
+      if (iframe) return;
+      iframe = document.createElement('iframe');
+      iframe.className = 'demo-frame';
+      iframe.title = 'WorldGen interactive demo';
+      iframe.setAttribute('allow', 'autoplay; fullscreen; gamepad; xr-spatial-tracking');
+      iframe.setAttribute('allowfullscreen', 'true');
+      iframe.tabIndex = 0;
+      iframe.addEventListener('load', () => {
+        setStatus('Running');
+        showLoading(false);
+      });
+      // Set src only now: this is the moment the build is fetched (AC: no load before click).
+      iframe.src = demoUrl;
+      host.appendChild(iframe);
+    };
+
+    const destroyIframe = () => {
+      if (!iframe) return;
+      // Tear down hard so the Unity runtime releases memory.
+      iframe.src = 'about:blank';
+      iframe.remove();
+      iframe = null;
+    };
+
+    const openDemo = () => {
+      previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden', 'false');
+      setStatus('Loading…');
+      showLoading(true);
+      mountIframe();
+      const closeBtn = overlay.querySelector('.demo-close');
+      if (closeBtn instanceof HTMLElement) closeBtn.focus({ preventScroll: true });
+    };
+
+    const closeDemo = () => {
+      overlay.classList.remove('is-open');
+      overlay.setAttribute('aria-hidden', 'true');
+      destroyIframe();
+      document.body.style.overflow = previousOverflow;
+      setStatus('Loading…');
+      showLoading(true);
+    };
+
+    openers.forEach((el) => {
+      el.addEventListener('click', (event) => {
+        // Only intercept plain left-clicks so modified clicks keep default behavior.
+        if (event instanceof MouseEvent && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+        event.preventDefault();
+        openDemo();
+      });
+    });
+
+    closeButtons.forEach((el) => {
+      el.addEventListener('click', (event) => {
+        event.preventDefault();
+        closeDemo();
+      });
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && overlay.classList.contains('is-open')) {
+        event.preventDefault();
+        closeDemo();
+      }
+    });
+  }
+</script>
